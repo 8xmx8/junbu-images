@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ozon 采集上架 · 原型</title>
+<style>
+:root{--bg:#f6f7f9;--panel:#fff;--line:#e6e8ec;--text:#1b1f27;--muted:#7a8190;--accent:#4f46e5;--ok:#16a34a;--warn:#d97706;--radius:10px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+.shell{display:flex;min-height:100vh}
+.side{width:210px;background:#141824;color:#c9cedb;padding:16px 12px;flex:0 0 210px}
+.logo{display:flex;gap:10px;align-items:center;padding:6px 8px 18px;color:#fff;font-weight:700}
+.logo b{background:#5b5bf0;border-radius:8px;width:28px;height:28px;display:grid;place-items:center}
+.nav a{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#aab1c2;text-decoration:none;padding:9px 10px;border-radius:8px;margin:2px 0;font-size:14px}
+.nav a.on,.nav a:hover{background:#232a3b;color:#fff}
+.nav small{color:#7d8598}
+.main{flex:1;padding:22px 26px;max-width:1280px}
+.crumb{color:var(--muted);font-size:12px;margin-bottom:4px}
+h1{font-size:22px;margin:0 0 16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:14px}
+.panel h2{font-size:15px;margin:0 0 4px}
+.panel .hint{color:var(--muted);font-size:12px;margin:0 0 12px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+label.f{display:block;font-size:12px;color:var(--muted)}
+label.f input,label.f select,label.f textarea{width:100%;margin-top:5px;border:1px solid var(--line);border-radius:8px;padding:9px 10px;font:inherit;background:#fff;color:var(--text)}
+label.f textarea{min-height:70px;resize:vertical}
+.req::after{content:" *";color:#dc2626}
+.btn{border:0;border-radius:8px;padding:9px 14px;font:inherit;cursor:pointer;background:#eceef4;color:var(--text)}
+.btn.primary{background:var(--accent);color:#fff}
+.btn.sm{padding:6px 10px;font-size:12px}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.search{flex:1;min-width:240px;display:flex;gap:8px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.search input{border:0;outline:0;flex:1;font:inherit}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{color:var(--muted);font-weight:500;text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+.tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;background:#eef0ff;color:#4f46e5}
+.tag.ok{background:#e8f7ee;color:var(--ok)}
+.tag.warn{background:#fff4e5;color:var(--warn)}
+.muted{color:var(--muted)}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap}
+.thumb{width:78px;height:104px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fafbfc;display:grid;place-items:center;position:relative}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.thumb b{position:absolute;left:4px;top:4px;background:#111a;color:#fff;font-size:10px;border-radius:4px;padding:1px 5px}
+.variant{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
+.variant-head{display:flex;gap:10px;align-items:center;margin-bottom:10px;font-weight:600}
+.variant-head img{width:34px;height:44px;border-radius:6px;object-fit:cover;border:1px solid var(--line)}
+.sku-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.dict-field{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end}
+.attr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.page{display:none}
+.page.on{display:block}
+.toast{position:fixed;right:20px;bottom:20px;background:#111a;color:#fff;padding:10px 14px;border-radius:8px;font-size:13px;opacity:0;transform:translateY(8px);transition:.2s}
+.toast.show{opacity:1;transform:none}
+.footer-bar{position:sticky;bottom:0;background:#fffffff2;border-top:1px solid var(--line);padding:10px 0;display:flex;gap:10px;justify-content:flex-end;backdrop-filter:blur(6px)}
+@media(max-width:900px){.side{display:none}.main{padding:14px}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="logo"><b>J</b>junbu ERP</div>
+    <nav class="nav" id="nav">
+      <a href="#" data-page="collect" class="on">采集 <small>1</small></a>
+      <a href="#" data-page="product">商品信息</a>
+      <a href="#" data-page="records">上架记录 <small>0</small></a>
+      <a href="#" data-page="categories">类目字典</a>
+      <a href="#" data-page="settings">设置</a>
+    </nav>
+  </aside>
+  <main class="main">
+    <div class="crumb">商品与刊登 / <span id="crumb">采集</span></div>
+    <h1 id="title">采集</h1>
+
+    <!-- 采集 -->
+    <section class="page on" id="page-collect">
+      <div class="panel">
+        <div class="toolbar">
+          <div class="search"><span class="muted">⌕</span><input placeholder="搜索标题、货号或店铺"></div>
+          <button class="btn">全部</button><button class="btn">1688</button><button class="btn">WB</button>
+          <button class="btn primary">下载采集插件</button>
+        </div>
+        <table>
+          <thead><tr><th>商品</th><th>平台</th><th>成本</th><th>状态</th><th>采集时间</th><th>操作</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><b>跨境宠物喷雾梳猫咪梳子狗狗拉毛开结去浮毛梳</b><div class="muted">1092277044348 · 义乌哈里宠物</div></td>
+              <td><span class="tag">1688</span></td>
+              <td>¥ 13.20<br><span class="muted">含运费</span></td>
+              <td><span class="tag ok">已采集</span></td>
+              <td class="muted">12/06 02:10</td>
+              <td><button class="btn sm" onclick="go('product')">打开</button></td>
+            </tr>
+            <tr>
+              <td><b>关节小熊莉娜熊 30cm 玩偶衣服</b><div class="muted">8123123456 · 毛绒玩具厂</div></td>
+              <td><span class="tag">1688</span></td>
+              <td>¥ 4.50<br><span class="muted">含运费</span></td>
+              <td><span class="tag ok">已采集</span></td>
+              <td class="muted">12/06 01:48</td>
+              <td><button class="btn sm" onclick="go('product')">打开</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 商品信息 -->
+    <section class="page" id="page-product">
+      <div class="toolbar">
+        <span class="tag ok">采集记录</span>
+        <span class="muted">货号前缀 WA0081 · 3 个颜色</span>
+        <span style="flex:1"></span>
+        <button class="btn">重新采集</button>
+        <button class="btn">识别商品信息</button>
+      </div>
+
+      <div class="panel">
+        <h2>商品信息</h2>
+        <p class="hint">对应 Ozon 后台建卡第一步：名称、类目、品牌、型号名称</p>
+        <div class="row">
+          <label class="f req">名称（俄语）<input value="Спрей-расческа для кошек и собак, щетка-пуходерка с распылителем"></label>
+          <label class="f req">类目
+            <select id="category">
+              <option value="pet">宠物用品 / 宠物小工具 / 驱虫器</option>
+              <option value="toy">玩具 / 毛绒玩具 / 关节玩偶</option>
+            </select>
+          </label>
+          <label class="f req">品牌<input value="Нет бренда" readonly></label>
+          <label class="f">型号名称（合并卡片）<input value="WA0081" readonly></label>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>尺寸和重量</h2>
+        <p class="hint">决定 OGL 运费档位</p>
+        <div class="row">
+          <label class="f req">包装长度，毫米<input value="200"></label>
+          <label class="f req">包装宽度，毫米<input value="150"></label>
+          <label class="f req">包装高度，毫米<input value="100"></label>
+          <label class="f req">含包装重量，克<input value="300"></label>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>变体特征</h2>
+        <p class="hint">Ozon 把 #主题标签、简介 归在变体特征里</p>
+        <div class="row">
+          <label class="f">#主题标签<input value="#расческадлякошек #пуходерка #груминг #уходзашерстью"></label>
+          <label class="f">简介<textarea>Спрей-расческа Maihe — практичный инструмент для регулярного ухода за шерстью кошек и собак. Распыление воды, удаление шерсти и колтунов.</textarea></label>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>商品变体</h2>
+        <p class="hint">每个 SKU 一条：颜色、货号、条形码、价格；图片和生成图挂在 SKU 上</p>
+
+        <div class="variant">
+          <div class="variant-head"><img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='34' height='44'><rect width='34' height='44' fill='%23eef0ff'/></svg>"> WA0081-01 · 白色 <span class="tag">颜色样本 = 首图</span></div>
+          <div class="thumbs" style="margin-bottom:10px">
+            <div class="thumb"><b>主图</b><img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='78' height='104'><rect width='78' height='104' fill='%23e8f0ff'/><text x='8' y='54' font-size='11' fill='%233b5' >AI 首图</text></svg>"></div>
+            <div class="thumb"><b>副图</b><img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='78' height='104'><rect width='78' height='104' fill='%23fff4e5'/><text x='8' y='54' font-size='11' fill='%23d97706'>AI 尺寸图</text></svg>"></div>
+            <div class="thumb" style="border-style:dashed"><span class="muted">+ 生成图</span></div>
+          </div>
+          <div class="sku-fields">
+            <label class="f">商品颜色<select><option>白色</option><option>粉色</option></select></label>
+            <label class="f">货号<input value="WA0081-01"></label>
+            <label class="f">条形码<input value="2005858058188" readonly></label>
+            <label class="f">价格，¥<input value="78.26"></label>
+            <label class="f">库存<input value="50"></label>
+          </div>
+        </div>
+
+        <div class="variant">
+          <div class="variant-head"><img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='34' height='44'><rect width='34' height='44' fill='%23ffe8f0'/></svg>"> WA0081-02 · 粉色</div>
+          <div class="thumbs" style="margin-bottom:10px">
+            <div class="thumb"><b>主图</b><img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='78' height='104'><rect width='78' height='104' fill='%23ffe8f0'/><text x='8' y='54' font-size='11' fill='%23c06'>AI 首图</text></svg>"></div>
+            <div class="thumb" style="border-style:dashed"><span class="muted">+ 生成图</span></div>
+          </div>
+          <div class="sku-fields">
+            <label class="f">商品颜色<select><option>粉色</option><option>白色</option></select></label>
+            <label class="f">货号<input value="WA0081-02"></label>
+            <label class="f">条形码<input value="2005858058189" readonly></label>
+            <label class="f">价格，¥<input value="78.26"></label>
+            <label class="f">库存<input value="50"></label>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>类目属性</h2>
+        <p class="hint">随类目变化，字典属性只能从字典里选</p>
+        <div class="attr-grid" id="attrs"></div>
+      </div>
+
+      <div class="footer-bar">
+        <button class="btn">保存草稿</button>
+        <button class="btn primary" onclick="publish()">上架所选 SKU</button>
+      </div>
+    </section>
+
+    <!-- 上架记录 -->
+    <section class="page" id="page-records">
+      <div class="panel">
+        <h2>上架记录</h2>
+        <p class="hint">只记录操作状态：发布、改价、改库存</p>
+        <table><thead><tr><th>时间</th><th>货号</th><th>操作</th><th>状态</th><th>错误</th></tr></thead>
+          <tbody><tr><td class="muted">12/06 02:12</td><td>WA0081-01</td><td>发布</td><td><span class="tag ok">成功</span></td><td class="muted">—</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 类目字典 -->
+    <section class="page" id="page-categories">
+      <div class="panel">
+        <h2>类目字典</h2>
+        <p class="hint">7,362 个 Ozon 类目，1,162 个属性，4,504 个字典值</p>
+        <div class="search" style="margin-bottom:10px"><span class="muted">⌕</span><input placeholder="搜索类目，例如 驱虫器"></div>
+        <table><thead><tr><th>类目路径</th><th>类型</th><th>属性数</th></tr></thead>
+          <tbody><tr><td>宠物用品 / 宠物小工具 / 驱虫器</td><td>Ozon</td><td>35</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 设置 -->
+    <section class="page" id="page-settings">
+      <div class="panel">
+        <h2>店铺授权</h2>
+        <p class="hint">Ozon Client-Id 与 API Key 加密保存</p>
+        <table><thead><tr><th>店铺</th><th>平台</th><th>Client-Id</th><th>状态</th></tr></thead>
+          <tbody><tr><td>我的 Ozon 店铺</td><td>Ozon</td><td>6161113</td><td><span class="tag ok">已授权</span></td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const titles={collect:'采集',product:'商品信息',records:'上架记录',categories:'类目字典',settings:'设置'};
+document.getElementById('nav').addEventListener('click',e=>{
+  const a=e.target.closest('a[data-page]'); if(!a)return; e.preventDefault(); go(a.dataset.page);
+});
+function go(page){
+  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id==='page-'+page));
+  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.page===page));
+  document.getElementById('title').textContent=titles[page];
+  document.getElementById('crumb').textContent=titles[page];
+  window.scrollTo(0,0);
+}
+const forms={
+  pet:[['类型','动物梳子','dict'],['护理类型','动物梳子','dict'],['梳齿的类型','动物梳子','dict'],['材料','毛绒','dict'],['原产国','中国','dict'],['卖家代码','WA0081-01','text'],['保证','无担保','dict'],['需要标记代码','否','bool']],
+  toy:[['类型','玩偶','dict'],['材质','毛绒','dict'],['适用年龄','3岁以上','dict'],['原产国','中国','dict'],['卖家代码','WA0078-01','text'],['保证','无担保','dict'],['包装','盒','dict']]
+};
+function renderAttrs(key){
+  const box=document.getElementById('attrs');
+  box.innerHTML=(forms[key]||[]).map(([name,value,kind])=>{
+    if(kind==='dict')return `<div class="dict-field"><label class="f">${name}<input value="${value}" readonly></label><button class="btn sm" onclick="toast('打开字典选择：${name}')">字典</button></div>`;
+    if(kind==='bool')return `<label class="f">${name}<select><option>否</option><option>是</option></select></label>`;
+    return `<label class="f">${name}<input value="${value}"></label>`;
+  }).join('');
+}
+document.getElementById('category').addEventListener('change',e=>renderAttrs(e.target.value));
+renderAttrs('pet');
+let timer;
+function toast(msg){
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(timer); timer=setTimeout(()=>t.classList.remove('show'),2200);
+}
+function publish(){ toast('原型演示：这里会调用 /erp/sources/{id}/publish 提交 Ozon'); }
+</script>
+</body>
+</html>
